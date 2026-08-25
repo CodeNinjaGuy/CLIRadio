@@ -17,7 +17,7 @@ import (
 	"github.com/martinbundschuh/cliradio/internal/ui"
 )
 
-const version = "1.2.2"
+const version = "1.3.0"
 
 func main() {
 	var (

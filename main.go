@@ -30,7 +30,7 @@ func main() {
 	flag.Parse()
 
 	if *showVersion {
-		fmt.Println("CLIRadio " + version + " – entwickelt von Martin Bundschuh")
+		fmt.Println("CLIRadio " + version + " – entwickelt von Martin Bundschuh & Gerhard Strassegger")
 		return
 	}
 	if *listSinks {

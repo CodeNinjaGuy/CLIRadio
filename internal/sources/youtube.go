@@ -182,6 +182,47 @@ func DownloadMP3(ctx context.Context, watchURL, outDir string) (string, error) {
 	return path, nil
 }
 
+// DownloadVideo lädt ein YouTube-Video in der gewünschten Qualität (als
+// yt-dlp-Formatauswahl, z. B. "bestvideo[height<=720]+bestaudio/best") nach
+// outDir herunter und gibt den Pfad der fertigen Datei zurück.
+func DownloadVideo(ctx context.Context, watchURL, outDir, format string) (string, error) {
+	if !HasYtDlp() {
+		return "", ErrNoYtDlp
+	}
+	if err := os.MkdirAll(outDir, 0o755); err != nil {
+		return "", err
+	}
+
+	cmd := exec.CommandContext(ctx, "yt-dlp",
+		"-f", format, "--merge-output-format", "mp4",
+		"--no-playlist", "--no-warnings",
+		"-o", filepath.Join(outDir, "%(title)s.%(ext)s"),
+		"--print", "after_move:filepath",
+		watchURL,
+	)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+
+	out, err := cmd.Output()
+	if err != nil {
+		msg := strings.TrimSpace(stderr.String())
+		if msg == "" {
+			msg = err.Error()
+		}
+		if len(msg) > 220 {
+			msg = msg[:220] + "…"
+		}
+		return "", fmt.Errorf("yt-dlp: %s", msg)
+	}
+
+	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+	path := strings.TrimSpace(lines[len(lines)-1])
+	if path == "" {
+		return "", errors.New("yt-dlp hat keinen Dateipfad gemeldet")
+	}
+	return path, nil
+}
+
 // YouTubeFeeder liefert das Kommando, das die Audiodaten eines Videos nach
 // stdout schreibt. ffmpeg liest daraus – das ist stabiler als eine direkte
 // (kurzlebige) googlevideo-URL.

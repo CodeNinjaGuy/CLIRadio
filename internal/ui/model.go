@@ -35,6 +35,17 @@ const (
 	inputURL
 )
 
+// videoQuality ist eine wählbare Zielqualität für den YouTube-Video-Download.
+type videoQuality struct{ Label, Format string }
+
+var videoQualities = []videoQuality{
+	{"Beste verfügbare Qualität", "bestvideo+bestaudio/best"},
+	{"1080p", "bestvideo[height<=1080]+bestaudio/best[height<=1080]"},
+	{"720p", "bestvideo[height<=720]+bestaudio/best[height<=720]"},
+	{"480p", "bestvideo[height<=480]+bestaudio/best[height<=480]"},
+	{"360p", "bestvideo[height<=360]+bestaudio/best[height<=360]"},
+}
+
 type tickMsg time.Time
 type eventMsg audio.Event
 type searchMsg struct {
@@ -87,6 +98,10 @@ type Model struct {
 	quitting    bool
 	autoplay    string
 	lastState   audio.State
+
+	qualityPicking bool
+	qualityTrack   core.Track
+	qualityCursor  int
 
 	// ctx wird beim Beenden abgebrochen. Bubble Tea wartet beim Herunter-
 	// fahren auf alle laufenden Commands – ohne das würden der Event-
@@ -284,6 +299,29 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
+	if m.qualityPicking {
+		switch msg.String() {
+		case "esc", "q":
+			m.qualityPicking = false
+		case "up", "k":
+			if m.qualityCursor > 0 {
+				m.qualityCursor--
+			}
+		case "down", "j":
+			if m.qualityCursor < len(videoQualities)-1 {
+				m.qualityCursor++
+			}
+		case "enter":
+			q := videoQualities[m.qualityCursor]
+			t := m.qualityTrack
+			m.qualityPicking = false
+			m.loading = true
+			m.loadingText = "lade Video (" + q.Label + ")"
+			return m, m.downloadVideo(t, q)
+		}
+		return m, nil
+	}
+
 	list := m.currentList()
 
 	switch msg.String() {
@@ -431,6 +469,24 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.loadingText = "lade MP3 herunter"
 		return m, m.downloadMP3(t)
 
+	case "V":
+		if len(list) == 0 {
+			return m, nil
+		}
+		t := list[m.cursor[m.tab]]
+		if t.Kind != core.KindYouTube {
+			m.setStatus("Nur YouTube-Titel lassen sich als Video herunterladen", true)
+			return m, nil
+		}
+		if !sources.HasYtDlp() {
+			m.setStatus(sources.ErrNoYtDlp.Error(), true)
+			return m, nil
+		}
+		m.qualityTrack = t
+		m.qualityCursor = 0
+		m.qualityPicking = true
+		return m, nil
+
 	case "s", "/":
 		m.startInput(inputRadio, "Radio suchen: ")
 	case "y":
@@ -498,6 +554,19 @@ func (m *Model) downloadMP3(t core.Track) tea.Cmd {
 			return statusMsg{"MP3-Download fehlgeschlagen: " + err.Error(), true}
 		}
 		return statusMsg{"MP3 gespeichert: " + path, false}
+	}
+}
+
+// downloadVideo lädt ein YouTube-Video im Hintergrund in der gewählten Qualität herunter.
+func (m *Model) downloadVideo(t core.Track, q videoQuality) tea.Cmd {
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(m.ctx, 20*time.Minute)
+		defer cancel()
+		path, err := sources.DownloadVideo(ctx, t.URL, config.VideoDownloadDir(), q.Format)
+		if err != nil {
+			return statusMsg{"Video-Download fehlgeschlagen: " + err.Error(), true}
+		}
+		return statusMsg{"Video gespeichert: " + path, false}
 	}
 }
 

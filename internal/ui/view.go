@@ -56,6 +56,9 @@ func (m *Model) View() string {
 	if m.showHelp {
 		return m.helpView()
 	}
+	if m.qualityPicking {
+		return m.qualityView()
+	}
 
 	inner := m.width - 4
 	if inner < 20 {
@@ -431,6 +434,7 @@ func (m *Model) helpView() string {
 		{"f", "Favorit an/aus"},
 		{"d", "Favorit löschen / Verlauf leeren"},
 		{"D", "YouTube-Titel als MP3 herunterladen"},
+		{"V", "YouTube-Titel als Video herunterladen (Qualität wählen)"},
 		{"", ""},
 		{"+ / -", "Lautstärke"},
 		{"m", "stumm schalten"},
@@ -455,6 +459,30 @@ func (m *Model) helpView() string {
 	b.WriteString("   " + styDim.Render("Config: ") + styCyan.Render(configHint()))
 	b.WriteString("\n\n   " + styDimmer.Render("entwickelt von Martin Bundschuh & Gerhard Strassegger"))
 	b.WriteString("\n   " + styDimmer.Render("beliebige Taste schließt die Hilfe"))
+
+	return lipgloss.NewStyle().Padding(1, 2).Render(b.String())
+}
+
+// ------------------------------------------------------------- Qualitätswahl
+
+func (m *Model) qualityView() string {
+	phase := float64(m.frame) * 0.05
+
+	var b strings.Builder
+	b.WriteString(RainbowText("  ▄▀ C L I R A D I O ▀▄   Video-Qualität", phase, 300))
+	b.WriteString("\n\n   " + styText.Render(truncate(m.qualityTrack.Name, 70)) + "\n\n")
+
+	for i, q := range videoQualities {
+		line := "   " + q.Label
+		if i == m.qualityCursor {
+			b.WriteString(styAccent.Render("   ▸ "+q.Label) + "\n")
+		} else {
+			b.WriteString(styText.Render(line) + "\n")
+		}
+	}
+
+	b.WriteString("\n   " + styDim.Render("Ziel: ") + styCyan.Render(config.VideoDownloadDir()))
+	b.WriteString("\n\n   " + styDimmer.Render("↑↓ auswählen · Enter herunterladen · Esc abbrechen"))
 
 	return lipgloss.NewStyle().Padding(1, 2).Render(b.String())
 }

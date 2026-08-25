@@ -50,6 +50,18 @@ func DownloadDir() string {
 	return filepath.Join(home, "Music", "CLIRadio")
 }
 
+// VideoDownloadDir liefert das Zielverzeichnis für Video-Downloads (~/Videos/CLIRadio).
+func VideoDownloadDir() string {
+	if d := os.Getenv("CLIRADIO_VIDEO_DIR"); d != "" {
+		return d
+	}
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return "CLIRadio"
+	}
+	return filepath.Join(home, "Videos", "CLIRadio")
+}
+
 // Load liest die Konfiguration oder legt Standardwerte an.
 func Load() *Config {
 	dir := Dir()

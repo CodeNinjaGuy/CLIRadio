@@ -96,6 +96,7 @@ type Player struct {
 
 	samples atomic.Int64 // abgespielte Frames
 	sink    string
+	sinkBin string
 	sinkArg []string
 
 	dec    *exec.Cmd
@@ -117,9 +118,9 @@ func NewPlayer() (*Player, error) {
 		state:    StateStopped,
 	}
 	p.SetVolume(0.8)
-	p.sink, p.sinkArg = detectSink()
+	p.sink, p.sinkBin, p.sinkArg = detectSink()
 	if p.sink == "" {
-		return nil, errors.New("kein ffmpeg-Audioausgabegerät gefunden (audiotoolbox/pulse/alsa)")
+		return nil, errors.New("kein Audio-Ausgabegerät gefunden (audiotoolbox/pulse/alsa/ffplay)")
 	}
 	return p, nil
 }
@@ -138,9 +139,9 @@ func (p *Player) SetSink(name string) {
 	if name == "" {
 		return
 	}
-	if args, ok := sinkArgs[name]; ok {
+	if spec, ok := sinks[name]; ok {
 		p.mu.Lock()
-		p.sink, p.sinkArg = name, args
+		p.sink, p.sinkBin, p.sinkArg = name, spec.bin, spec.args
 		p.mu.Unlock()
 	}
 }
@@ -333,12 +334,26 @@ func (p *Player) stream(gen int64, src Source) error {
 	}
 
 	p.mu.Lock()
-	outArgs := append([]string{"-hide_banner", "-nostdin", "-loglevel", "error",
-		"-f", "s16le", "-ar", fmt.Sprint(SampleRate), "-ac", "2", "-i", "pipe:0"},
-		p.sinkArg...)
+	sinkBin := p.sinkBin
+	if sinkBin == "" {
+		sinkBin = "ffmpeg"
+	}
+	common := []string{"-hide_banner", "-nostdin", "-loglevel", "error"}
+	var outArgs []string
+	if sinkBin == "ffplay" {
+		// ffplay spielt PCM direkt über SDL2 ab (Windows: WASAPI/DirectSound
+		// unter der Haube) – ffmpeg selbst hat dort kein Audio-Ausgabegerät.
+		outArgs = append(append([]string{}, common...),
+			"-autoexit", "-nodisp",
+			"-f", "s16le", "-ar", fmt.Sprint(SampleRate), "-ac", "2", "-i", "pipe:0")
+	} else {
+		outArgs = append(append([]string{}, common...),
+			"-f", "s16le", "-ar", fmt.Sprint(SampleRate), "-ac", "2", "-i", "pipe:0")
+		outArgs = append(outArgs, p.sinkArg...)
+	}
 	p.mu.Unlock()
 
-	out := exec.Command("ffmpeg", outArgs...)
+	out := exec.Command(sinkBin, outArgs...)
 	outIn, err := out.StdinPipe()
 	if err != nil {
 		return err
@@ -531,15 +546,28 @@ func (p *Player) Close() {
 
 // ---------------------------------------------------------------- Ausgabegerät
 
-var sinkArgs = map[string][]string{
-	"audiotoolbox": {"-f", "audiotoolbox", "-"},
-	"pulse":        {"-f", "pulse", "CLIRadio"},
-	"alsa":         {"-f", "alsa", "default"},
-	"sdl":          {"-f", "sdl", "CLIRadio"},
-	"sdl,sdl2":     {"-f", "sdl", "CLIRadio"},
-	"oss":          {"-f", "oss", "/dev/dsp"},
+// sinkSpec beschreibt, welches Programm die Soundkarte bedient. Für alle
+// Unix-Sinks ist das ein zweiter ffmpeg-Prozess mit einem Ausgabegerät
+// (-f <device>). Windows hat dort kein nutzbares ffmpeg-Ausgabegerät (das
+// "sdl"-Device von ffmpeg gibt nur Video aus), deshalb übernimmt dort
+// stattdessen ffplay die Wiedergabe – das bringt jede ffmpeg-Windows-
+// Distribution mit und spielt PCM direkt über SDL2 (WASAPI/DirectSound) ab.
+type sinkSpec struct {
+	bin  string
+	args []string
+}
+
+var sinks = map[string]sinkSpec{
+	"audiotoolbox": {"ffmpeg", []string{"-f", "audiotoolbox", "-"}},
+	"pulse":        {"ffmpeg", []string{"-f", "pulse", "CLIRadio"}},
+	"alsa":         {"ffmpeg", []string{"-f", "alsa", "default"}},
+	"sdl":          {"ffmpeg", []string{"-f", "sdl", "CLIRadio"}},
+	"sdl,sdl2":     {"ffmpeg", []string{"-f", "sdl", "CLIRadio"}},
+	"oss":          {"ffmpeg", []string{"-f", "oss", "/dev/dsp"}},
 	// "null" verwirft die Ausgabe – nützlich für Tests und headless-Betrieb.
-	"null": {"-f", "null", "-"},
+	"null": {"ffmpeg", []string{"-f", "null", "-"}},
+	// ffplay braucht kein Ausgabegerät – args werden beim Prozessaufbau ergänzt.
+	"ffplay": {"ffplay", nil},
 }
 
 func sinkPreference() []string {
@@ -547,17 +575,24 @@ func sinkPreference() []string {
 	case "darwin":
 		return []string{"audiotoolbox", "sdl,sdl2", "sdl"}
 	case "windows":
-		return []string{"sdl,sdl2", "sdl"}
+		return []string{"ffplay", "sdl,sdl2", "sdl"}
 	default:
 		return []string{"pulse", "alsa", "sdl,sdl2", "sdl", "oss"}
 	}
 }
 
-// detectSink fragt ffmpeg nach verfügbaren Ausgabegeräten.
-func detectSink() (string, []string) {
+// detectSink fragt ffmpeg nach verfügbaren Ausgabegeräten und prüft für
+// ffplay separat, ob es im PATH liegt (ffmpeg -devices listet es nicht,
+// da es kein ffmpeg-Ausgabegerät, sondern ein eigenes Programm ist).
+func detectSink() (name, bin string, args []string) {
+	hasFfplay := false
+	if _, err := exec.LookPath("ffplay"); err == nil {
+		hasFfplay = true
+	}
+
 	if forced := os.Getenv("CLIRADIO_AUDIO_OUT"); forced != "" {
-		if a, ok := sinkArgs[forced]; ok {
-			return forced, a
+		if spec, ok := sinks[forced]; ok && (spec.bin != "ffplay" || hasFfplay) {
+			return forced, spec.bin, spec.args
 		}
 	}
 
@@ -578,18 +613,39 @@ func detectSink() (string, []string) {
 		}
 	}
 
-	for _, name := range sinkPreference() {
-		if available[name] {
-			return name, sinkArgs[name]
+	pick := func() (string, sinkSpec, bool) {
+		for _, n := range sinkPreference() {
+			spec, ok := sinks[n]
+			if !ok {
+				continue
+			}
+			if spec.bin == "ffplay" {
+				if hasFfplay {
+					return n, spec, true
+				}
+				continue
+			}
+			if available[n] {
+				return n, spec, true
+			}
+		}
+		return "", sinkSpec{}, false
+	}
+	if n, spec, ok := pick(); ok {
+		return n, spec.bin, spec.args
+	}
+
+	// Fallback: Standard des Betriebssystems annehmen, auch ohne Bestätigung
+	// durch "ffmpeg -devices".
+	for _, n := range sinkPreference() {
+		if spec, ok := sinks[n]; ok {
+			if spec.bin == "ffplay" && !hasFfplay {
+				continue
+			}
+			return n, spec.bin, spec.args
 		}
 	}
-	// Fallback: Standard des Betriebssystems annehmen
-	for _, name := range sinkPreference() {
-		if a, ok := sinkArgs[name]; ok {
-			return name, a
-		}
-	}
-	return "", nil
+	return "", "", nil
 }
 
 func isHTTP(u string) bool {

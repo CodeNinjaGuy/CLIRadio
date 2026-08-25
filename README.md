@@ -32,11 +32,15 @@ VOL  ▰▰▰▰▰▰▰▰▱▱▱▱▱▱  80%      MP3 · 44100 Hz · ste
 
 ## Voraussetzungen
 
-| Werkzeug | Pflicht | Installation (macOS)  | Installation (Linux)          |
-|----------|---------|-----------------------|-------------------------------|
-| Go ≥ 1.24 | zum Bauen | `brew install go`   | `apt install golang`          |
-| ffmpeg   | ja      | `brew install ffmpeg` | `apt install ffmpeg`          |
-| yt-dlp   | nur für YouTube | `brew install yt-dlp` | `apt install yt-dlp`  |
+| Werkzeug | Pflicht | Installation (macOS)  | Installation (Linux)          | Installation (Windows) |
+|----------|---------|-----------------------|--------------------------------|-------------------------|
+| Go ≥ 1.24 | zum Bauen | `brew install go`   | `apt install golang`          | `winget install GoLang.Go` |
+| ffmpeg + ffplay | ja | `brew install ffmpeg` | `apt install ffmpeg`   | `winget install Gyan.FFmpeg` |
+| yt-dlp   | nur für YouTube | `brew install yt-dlp` | `apt install yt-dlp`  | `winget install yt-dlp.yt-dlp` |
+
+Unter Windows bedient **ffplay** (Teil jeder ffmpeg-Distribution) die
+Soundkarte, da ffmpeg dort selbst kein Audio-Ausgabegerät hat – CLIRadio
+erkennt und nutzt es automatisch, sofern es im `PATH` liegt.
 
 ## Bauen & starten
 
@@ -166,8 +170,8 @@ internal/ui/             Bubble-Tea-Modell, Visualizer, Layout, Farben
 
 ## Bekannte Grenzen
 
-- Windows wird nicht unterstützt (ffmpeg hat dort kein einfaches
-  Ausgabegerät); macOS und Linux laufen.
+- macOS, Linux und Windows laufen. Unter Windows wird zusätzlich `ffplay`
+  benötigt (liegt jeder ffmpeg-Distribution bei) – siehe Voraussetzungen.
 - Bei Livestreams gibt es kein Spulen – `n`/`p` wechseln den Eintrag.
 - Sehr exotische Streams (DRM, manche HLS-Varianten) kann ffmpeg nicht öffnen;
   die Fehlermeldung erscheint dann in der Fußzeile.

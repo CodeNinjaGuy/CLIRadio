@@ -115,7 +115,7 @@ func TestPreviewFrames(t *testing.T) {
 	}
 
 	for mode := 0; mode < VisModeCount; mode++ {
-		m := New(cfg, p, "")
+		m := New(cfg, p, "", "1.2.2")
 		m.vis = NewVisualizer(mode)
 		mm, _ := m.Update(tea.WindowSizeMsg{Width: 104, Height: 34})
 		m = mm.(*Model)
@@ -138,13 +138,13 @@ func TestPreviewFrames(t *testing.T) {
 	}
 
 	// Hilfe-Overlay und Suchzeile
-	m := New(cfg, p, "")
+	m := New(cfg, p, "", "1.2.2")
 	mm, _ := m.Update(tea.WindowSizeMsg{Width: 104, Height: 40})
 	m = mm.(*Model)
 	m.showHelp = true
 	_ = os.WriteFile("/tmp/frame-hilfe.txt", []byte(m.View()), 0o644)
 
-	m2 := New(cfg, p, "")
+	m2 := New(cfg, p, "", "1.2.2")
 	mm2, _ := m2.Update(tea.WindowSizeMsg{Width: 104, Height: 34})
 	m2 = mm2.(*Model)
 	m2.tab = TabFavorites

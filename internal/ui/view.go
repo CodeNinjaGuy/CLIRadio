@@ -114,22 +114,27 @@ func (m *Model) headerView(w int) string {
 	}
 	right += styDimmer.Render("  │ ") + styDim.Render(VisModeNames[m.vis.Mode])
 
+	ver := ""
+	if m.version != "" {
+		ver = styDimmer.Render(" v" + m.version)
+	}
 	byline := styDimmer.Render("  --by Martin Bundschuh & Gerhard Strassegger, SeeBubble Media FlexCo")
 
 	lw := lipgloss.Width(logo)
+	vw := lipgloss.Width(ver)
 	bw := lipgloss.Width(byline)
 	rw := lipgloss.Width(right)
-	gap := w - lw - bw - rw
+	gap := w - lw - vw - bw - rw
 	if gap < 1 {
 		byline = ""
 		bw = 0
-		gap = w - lw - rw
+		gap = w - lw - vw - rw
 	}
 	if gap < 1 {
 		gap = 1
 		right = ""
 	}
-	return logo + byline + strings.Repeat(" ", gap) + right
+	return logo + ver + byline + strings.Repeat(" ", gap) + right
 }
 
 // --------------------------------------------------------------- Now Playing
@@ -445,7 +450,8 @@ func (m *Model) helpView() string {
 		}
 		b.WriteString("   " + styKey.Render(padTo(r[0], 15)) + styText.Render(r[1]) + "\n")
 	}
-	b.WriteString("\n   " + styDim.Render("Audioausgabe: ") + styCyan.Render(m.player.Sink()))
+	b.WriteString("\n   " + styDim.Render("Version: ") + styCyan.Render("v"+m.version))
+	b.WriteString("   " + styDim.Render("Audioausgabe: ") + styCyan.Render(m.player.Sink()))
 	b.WriteString("   " + styDim.Render("Config: ") + styCyan.Render(configHint()))
 	b.WriteString("\n\n   " + styDimmer.Render("entwickelt von Martin Bundschuh & Gerhard Strassegger"))
 	b.WriteString("\n   " + styDimmer.Render("beliebige Taste schließt die Hilfe"))

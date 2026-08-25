@@ -17,7 +17,7 @@ import (
 	"github.com/martinbundschuh/cliradio/internal/ui"
 )
 
-const version = "1.0.0"
+const version = "1.2.2"
 
 func main() {
 	var (
@@ -61,7 +61,7 @@ func main() {
 
 	autoplay := strings.TrimSpace(strings.Join(flag.Args(), " "))
 
-	m := ui.New(cfg, player, autoplay)
+	m := ui.New(cfg, player, autoplay, version)
 	// Bewusst ohne Mausunterstützung: sonst lässt sich im Terminal nichts
 	// mehr markieren und kopieren.
 	prog := tea.NewProgram(m, tea.WithAltScreen())

@@ -50,9 +50,10 @@ type statusMsg struct {
 
 // Model ist das Bubble-Tea-Modell der Anwendung.
 type Model struct {
-	cfg    *config.Config
-	player *audio.Player
-	vis    *Visualizer
+	cfg     *config.Config
+	player  *audio.Player
+	vis     *Visualizer
+	version string
 
 	width, height int
 	ready         bool
@@ -95,7 +96,7 @@ type Model struct {
 }
 
 // New erzeugt das Modell.
-func New(cfg *config.Config, p *audio.Player, autoplay string) *Model {
+func New(cfg *config.Config, p *audio.Player, autoplay, version string) *Model {
 	ti := textinput.New()
 	ti.Prompt = ""
 	ti.CharLimit = 120
@@ -116,6 +117,7 @@ func New(cfg *config.Config, p *audio.Player, autoplay string) *Model {
 		stations: sources.DefaultStations(),
 		input:    ti,
 		autoplay: autoplay,
+		version:  version,
 	}
 	return m
 }

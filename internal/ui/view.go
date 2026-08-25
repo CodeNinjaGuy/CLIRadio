@@ -375,7 +375,11 @@ func (m *Model) footerView(w int) string {
 	}
 
 	if m.loading {
-		return padTo(styCyan.Render(spinnerFrames[m.frame/3%len(spinnerFrames)]+" suche …"), w)
+		label := m.loadingText
+		if label == "" {
+			label = "suche"
+		}
+		return padTo(styCyan.Render(spinnerFrames[m.frame/3%len(spinnerFrames)]+" "+label+" …"), w)
 	}
 
 	if m.statusText != "" {
@@ -421,6 +425,7 @@ func (m *Model) helpView() string {
 		{"1 2 3 4 / Tab", "Reiter wechseln"},
 		{"f", "Favorit an/aus"},
 		{"d", "Favorit löschen / Verlauf leeren"},
+		{"D", "YouTube-Titel als MP3 herunterladen"},
 		{"", ""},
 		{"+ / -", "Lautstärke"},
 		{"m", "stumm schalten"},

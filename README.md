@@ -84,6 +84,7 @@ cliradio -out audiotoolbox            # Ausgabe erzwingen
 | `1 2 3 4` / `Tab` | Reiter wechseln |
 | `f` | Favorit an/aus |
 | `d` | Favorit löschen bzw. Verlauf leeren |
+| `D` | markierten YouTube-Titel als MP3 herunterladen (nach `~/Music/CLIRadio`) |
 | `+` / `-` | Lautstärke (0 – 150 %) |
 | `m` | stumm schalten |
 | `v` | Visualizer-Modus wechseln |

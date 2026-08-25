@@ -78,13 +78,14 @@ type Model struct {
 	statusErr   bool
 	statusUntil time.Time
 
-	loading   bool
-	frame     int
-	showHelp  bool
-	marquee   int
-	quitting  bool
-	autoplay  string
-	lastState audio.State
+	loading     bool
+	loadingText string
+	frame       int
+	showHelp    bool
+	marquee     int
+	quitting    bool
+	autoplay    string
+	lastState   audio.State
 
 	// ctx wird beim Beenden abgebrochen. Bubble Tea wartet beim Herunter-
 	// fahren auf alle laufenden Commands – ohne das würden der Event-
@@ -255,9 +256,11 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			switch mode {
 			case inputRadio:
 				m.loading = true
+				m.loadingText = "suche"
 				return m, m.searchRadio(q)
 			case inputYouTube:
 				m.loading = true
+				m.loadingText = "suche"
 				return m, m.searchYouTube(q)
 			case inputURL:
 				// handleOpen entscheidet selbst, ob gesucht oder gespielt wird
@@ -409,6 +412,23 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.setStatus("Verlauf geleert", false)
 		}
 
+	case "D":
+		if len(list) == 0 {
+			return m, nil
+		}
+		t := list[m.cursor[m.tab]]
+		if t.Kind != core.KindYouTube {
+			m.setStatus("Nur YouTube-Titel lassen sich als MP3 herunterladen", true)
+			return m, nil
+		}
+		if !sources.HasYtDlp() {
+			m.setStatus(sources.ErrNoYtDlp.Error(), true)
+			return m, nil
+		}
+		m.loading = true
+		m.loadingText = "lade MP3 herunter"
+		return m, m.downloadMP3(t)
+
 	case "s", "/":
 		m.startInput(inputRadio, "Radio suchen: ")
 	case "y":
@@ -422,6 +442,7 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	case "t":
 		m.loading = true
+		m.loadingText = "suche"
 		return m, m.topRadio()
 	}
 
@@ -465,12 +486,26 @@ func (m *Model) searchYouTube(q string) tea.Cmd {
 	}
 }
 
+// downloadMP3 lädt ein YouTube-Video im Hintergrund als MP3 herunter.
+func (m *Model) downloadMP3(t core.Track) tea.Cmd {
+	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(m.ctx, 5*time.Minute)
+		defer cancel()
+		path, err := sources.DownloadMP3(ctx, t.URL, config.DownloadDir())
+		if err != nil {
+			return statusMsg{"MP3-Download fehlgeschlagen: " + err.Error(), true}
+		}
+		return statusMsg{"MP3 gespeichert: " + path, false}
+	}
+}
+
 // handleOpen verarbeitet eine URL oder – falls es keine ist – eine Suche.
 func (m *Model) handleOpen(s string) tea.Cmd {
 	s = strings.TrimSpace(s)
 	switch {
 	case sources.IsPlaylistURL(s):
 		m.loading = true
+		m.loadingText = "lade playlist"
 		return func() tea.Msg {
 			ctx, cancel := context.WithTimeout(m.ctx, 90*time.Second)
 			defer cancel()
@@ -491,6 +526,7 @@ func (m *Model) handleOpen(s string) tea.Cmd {
 		return m.playIndex([]core.Track{t}, 0)
 	default:
 		m.loading = true
+		m.loadingText = "suche"
 		return m.searchRadio(s)
 	}
 }

@@ -38,6 +38,18 @@ func Dir() string {
 	return filepath.Join(base, "cliradio")
 }
 
+// DownloadDir liefert das Zielverzeichnis für MP3-Downloads (~/Music/CLIRadio).
+func DownloadDir() string {
+	if d := os.Getenv("CLIRADIO_DOWNLOAD_DIR"); d != "" {
+		return d
+	}
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		return "CLIRadio"
+	}
+	return filepath.Join(home, "Music", "CLIRadio")
+}
+
 // Load liest die Konfiguration oder legt Standardwerte an.
 func Load() *Config {
 	dir := Dir()

@@ -40,11 +40,25 @@ const (
 type videoQuality struct{ Label, Format string }
 
 var videoQualities = []videoQuality{
-	{"Beste verfügbare Qualität", "bestvideo+bestaudio/best"},
-	{"1080p", "bestvideo[height<=1080]+bestaudio/best[height<=1080]"},
-	{"720p", "bestvideo[height<=720]+bestaudio/best[height<=720]"},
-	{"480p", "bestvideo[height<=480]+bestaudio/best[height<=480]"},
-	{"360p", "bestvideo[height<=360]+bestaudio/best[height<=360]"},
+	{"Beste verfügbare Qualität", videoFormat(0)},
+	{"1080p", videoFormat(1080)},
+	{"720p", videoFormat(720)},
+	{"480p", videoFormat(480)},
+	{"360p", videoFormat(360)},
+}
+
+// videoFormat baut eine yt-dlp-Formatauswahl, die H.264/AAC erzwingt (mit
+// Fallback auf alles andere). Ohne das landet oft VP9/AV1 im MP4-Container,
+// das QuickTime & Co. zwar öffnen, aber ohne Bild abspielen.
+func videoFormat(maxHeight int) string {
+	h := ""
+	if maxHeight > 0 {
+		h = fmt.Sprintf("[height<=%d]", maxHeight)
+	}
+	return fmt.Sprintf(
+		"bestvideo[vcodec^=avc1]%s+bestaudio[ext=m4a]/best[vcodec^=avc1]%s/bestvideo%s+bestaudio/best%s",
+		h, h, h, h,
+	)
 }
 
 type tickMsg time.Time

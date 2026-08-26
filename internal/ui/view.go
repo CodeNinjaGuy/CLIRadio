@@ -340,7 +340,7 @@ func (m *Model) listView(w, h int) string {
 			badge = styDimmer.Render(badgeTxt)
 		}
 		nameStyled := styText.Render(name)
-		subStyled := styDimmer.Render(sub)
+		subStyled := styDim.Render(sub)
 		if playing {
 			nameStyled = styPlayingRow.Render(name)
 			subStyled = styDim.Render(sub)

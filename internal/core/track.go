@@ -6,9 +6,10 @@ import "strings"
 type Kind string
 
 const (
-	KindRadio   Kind = "radio"
-	KindYouTube Kind = "youtube"
-	KindFile    Kind = "file"
+	KindRadio     Kind = "radio"
+	KindYouTube   Kind = "youtube"
+	KindInstagram Kind = "instagram"
+	KindFile      Kind = "file"
 )
 
 // Track ist ein abspielbarer Eintrag (Radiosender, YouTube-Video, Datei).
@@ -33,7 +34,7 @@ func (t Track) Live() bool { return t.Duration <= 0 }
 func (t Track) Subtitle() string {
 	parts := []string{}
 	switch t.Kind {
-	case KindYouTube:
+	case KindYouTube, KindInstagram:
 		if t.Uploader != "" {
 			parts = append(parts, t.Uploader)
 		}
@@ -63,11 +64,19 @@ func (t Track) Badge() string {
 	switch t.Kind {
 	case KindYouTube:
 		return "YT"
+	case KindInstagram:
+		return "IG"
 	case KindFile:
 		return "FILE"
 	default:
 		return "FM"
 	}
+}
+
+// Downloadable meldet, ob der Track über yt-dlp heruntergeladen werden kann
+// (MP3 mit D, Video mit V).
+func (t Track) Downloadable() bool {
+	return t.Kind == KindYouTube || t.Kind == KindInstagram
 }
 
 // Same vergleicht zwei Tracks anhand der URL.

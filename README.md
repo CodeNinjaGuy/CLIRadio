@@ -1,6 +1,6 @@
 # CLIRadio
 
-Ein Terminal-Player für **Radiostreams** und **YouTube-Musik** – im Geist von
+Ein Terminal-Player für **Radiostreams**, **YouTube-Musik** und **Instagram-Videos** – im Geist von
 Winamp/CLIAMP, aber mit einem echten, farbigen Spektrumanalyzer: Die Balken
 zeigen wirklich die Musik, die gerade läuft (FFT über das dekodierte PCM), nicht
 irgendeine Animation.
@@ -24,6 +24,11 @@ VOL  ▰▰▰▰▰▰▰▰▱▱▱▱▱▱  80%      MP3 · 44100 Hz · ste
 - **40 vorkonfigurierte Sender** (DACH + international) plus Suche über die
   [Radio-Browser-API](https://www.radio-browser.info/) mit ~50.000 Sendern.
 - **YouTube-Suche, -Videos und -Playlists** über `yt-dlp`.
+- **Instagram-Videos** (Reels, Posts, IGTV) direkt per URL abspielen oder herunterladen.
+- **MP3-Download** (`D`) und **Video-Download mit Qualitätswahl** (`V`) für YouTube-
+  und Instagram-Links.
+- **Live-Aufnahme** (`R`) – schneidet das gerade laufende Audio (Radio, YouTube,
+  Datei) parallel als MP3 mit.
 - **Now Playing** – ICY-Metadaten aus dem Stream (aktueller Songtitel) mit
   Laufschrift.
 - **Favoriten & Verlauf**, gespeichert in `~/.config/cliradio/config.json`.
@@ -36,7 +41,7 @@ VOL  ▰▰▰▰▰▰▰▰▱▱▱▱▱▱  80%      MP3 · 44100 Hz · ste
 |----------|---------|-----------------------|--------------------------------|-------------------------|
 | Go ≥ 1.24 | zum Bauen | `brew install go`   | `apt install golang`          | `winget install GoLang.Go` |
 | ffmpeg + ffplay | ja | `brew install ffmpeg` | `apt install ffmpeg`   | `winget install Gyan.FFmpeg` |
-| yt-dlp   | nur für YouTube | `brew install yt-dlp` | `apt install yt-dlp`  | `winget install yt-dlp.yt-dlp` |
+| yt-dlp   | nur für YouTube/Instagram | `brew install yt-dlp` | `apt install yt-dlp`  | `winget install yt-dlp.yt-dlp` |
 
 Unter Windows bedient **ffplay** (Teil jeder ffmpeg-Distribution) die
 Soundkarte, da ffmpeg dort selbst kein Audio-Ausgabegerät hat – CLIRadio
@@ -62,6 +67,7 @@ cliradio "radio paradise"             # starten und direkt Sender suchen
 cliradio https://…/stream.mp3         # Stream sofort abspielen
 cliradio "https://youtu.be/…"         # YouTube-Video abspielen
 cliradio "https://…/playlist?list=…"  # Playlist laden und abspielen
+cliradio "https://instagram.com/reel/…"  # Instagram-Reel/-Post abspielen
 cliradio -devices                     # verfügbare Audioausgaben anzeigen
 cliradio -out audiotoolbox            # Ausgabe erzwingen
 ```
@@ -84,8 +90,8 @@ cliradio -out audiotoolbox            # Ausgabe erzwingen
 | `1 2 3 4` / `Tab` | Reiter wechseln |
 | `f` | Favorit an/aus |
 | `d` | Favorit löschen bzw. Verlauf leeren |
-| `D` | markierten YouTube-Titel als MP3 herunterladen (nach `~/Music/CLIRadio`) |
-| `V` | markierten YouTube-Titel als Video herunterladen – öffnet eine Qualitätsauswahl (Beste, 1080p, 720p, 480p, 360p), Ergebnis landet in `~/Videos/CLIRadio` |
+| `D` | markierten YouTube-/Instagram-Titel als MP3 herunterladen (nach `~/Music/CLIRadio`) |
+| `V` | markierten YouTube-/Instagram-Titel als Video herunterladen – öffnet eine Qualitätsauswahl (Beste, 1080p, 720p, 480p, 360p), Ergebnis landet in `~/Videos/CLIRadio` |
 | `R` | laufendes Audio (Radio, YouTube, Datei) als MP3 mitschneiden – erneut drücken zum Stoppen, landet in `~/Music/CLIRadio` |
 | `+` / `-` | Lautstärke (0 – 150 %) |
 | `m` | stumm schalten |

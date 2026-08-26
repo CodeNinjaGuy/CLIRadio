@@ -142,6 +142,13 @@ func IsPlaylistURL(s string) bool {
 	return IsYouTubeURL(l) && (strings.Contains(l, "list=") || strings.Contains(l, "/playlist"))
 }
 
+// IsInstagramURL erkennt Instagram-Links (Posts, Reels, IGTV). Wiedergabe
+// und Download laufen über dieselben yt-dlp-Kommandos wie bei YouTube.
+func IsInstagramURL(s string) bool {
+	l := strings.ToLower(s)
+	return strings.Contains(l, "instagram.com/") || strings.Contains(l, "instagr.am/")
+}
+
 // DownloadMP3 lädt ein YouTube-Video als MP3 nach outDir herunter und gibt
 // den Pfad der fertigen Datei zurück.
 func DownloadMP3(ctx context.Context, watchURL, outDir string) (string, error) {

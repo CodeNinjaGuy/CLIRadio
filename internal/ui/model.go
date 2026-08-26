@@ -458,8 +458,8 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		t := list[m.cursor[m.tab]]
-		if t.Kind != core.KindYouTube {
-			m.setStatus("Nur YouTube-Titel lassen sich als MP3 herunterladen", true)
+		if !t.Downloadable() {
+			m.setStatus("Nur YouTube-/Instagram-Titel lassen sich als MP3 herunterladen", true)
 			return m, nil
 		}
 		if !sources.HasYtDlp() {
@@ -475,8 +475,8 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, nil
 		}
 		t := list[m.cursor[m.tab]]
-		if t.Kind != core.KindYouTube {
-			m.setStatus("Nur YouTube-Titel lassen sich als Video herunterladen", true)
+		if !t.Downloadable() {
+			m.setStatus("Nur YouTube-/Instagram-Titel lassen sich als Video herunterladen", true)
 			return m, nil
 		}
 		if !sources.HasYtDlp() {
@@ -609,6 +609,12 @@ func (m *Model) handleOpen(s string) tea.Cmd {
 		}
 		t := core.Track{Kind: core.KindYouTube, Name: "YouTube-Titel", URL: s}
 		return m.playIndex([]core.Track{t}, 0)
+	case sources.IsInstagramURL(s):
+		if !sources.HasYtDlp() {
+			return func() tea.Msg { return statusMsg{sources.ErrNoYtDlp.Error(), true} }
+		}
+		t := core.Track{Kind: core.KindInstagram, Name: "Instagram-Video", URL: s}
+		return m.playIndex([]core.Track{t}, 0)
 	case strings.HasPrefix(s, "http://"), strings.HasPrefix(s, "https://"):
 		t := core.Track{Kind: core.KindRadio, Name: shortURLName(s), URL: s}
 		return m.playIndex([]core.Track{t}, 0)
@@ -638,7 +644,7 @@ func (m *Model) playIndex(list []core.Track, idx int) tea.Cmd {
 	m.marquee = 0
 
 	src := audio.Source{Name: t.Name, URL: t.URL, Live: t.Live()}
-	if t.Kind == core.KindYouTube {
+	if t.Downloadable() {
 		if !sources.HasYtDlp() {
 			return func() tea.Msg { return statusMsg{sources.ErrNoYtDlp.Error(), true} }
 		}

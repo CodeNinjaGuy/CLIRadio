@@ -173,6 +173,7 @@ var (
 	colErr     = lipgloss.Color("#ff6b8b")
 	colYT      = lipgloss.Color("#ff4d5a")
 	colFM      = lipgloss.Color("#5fb8ff")
+	colIG      = lipgloss.Color("#e1306c")
 )
 
 var (
@@ -211,6 +212,7 @@ var (
 
 	styBadgeFM = lipgloss.NewStyle().Foreground(colFM).Bold(true)
 	styBadgeYT = lipgloss.NewStyle().Foreground(colYT).Bold(true)
+	styBadgeIG = lipgloss.NewStyle().Foreground(colIG).Bold(true)
 
 	styKey  = lipgloss.NewStyle().Foreground(colAccent3).Bold(true)
 	styHelp = lipgloss.NewStyle().Foreground(colDim)

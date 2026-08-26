@@ -153,6 +153,8 @@ func (m *Model) nowPlayingView(w int) string {
 	badge := styBadgeFM.Render("[FM]")
 	if m.nowPlaying.Kind == core.KindYouTube {
 		badge = styBadgeYT.Render("[YT]")
+	} else if m.nowPlaying.Kind == core.KindInstagram {
+		badge = styBadgeIG.Render("[IG]")
 	} else if m.nowPlaying.Kind == core.KindFile {
 		badge = styDim.Render("[FILE]")
 	}
@@ -323,6 +325,8 @@ func (m *Model) listView(w, h int) string {
 		switch t.Kind {
 		case core.KindYouTube:
 			badgeTxt = "YT"
+		case core.KindInstagram:
+			badgeTxt = "IG"
 		case core.KindFile:
 			badgeTxt = "··"
 		}
@@ -339,6 +343,8 @@ func (m *Model) listView(w, h int) string {
 		badge := styBadgeFM.Render(badgeTxt)
 		if t.Kind == core.KindYouTube {
 			badge = styBadgeYT.Render(badgeTxt)
+		} else if t.Kind == core.KindInstagram {
+			badge = styBadgeIG.Render(badgeTxt)
 		} else if t.Kind == core.KindFile {
 			badge = styDimmer.Render(badgeTxt)
 		}

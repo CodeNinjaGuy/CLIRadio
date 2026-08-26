@@ -608,13 +608,13 @@ func (m *Model) handleOpen(s string) tea.Cmd {
 			return func() tea.Msg { return statusMsg{sources.ErrNoYtDlp.Error(), true} }
 		}
 		t := core.Track{Kind: core.KindYouTube, Name: "YouTube-Titel", URL: s}
-		return m.playIndex([]core.Track{t}, 0)
+		return m.openSingleTrack(t)
 	case sources.IsInstagramURL(s):
 		if !sources.HasYtDlp() {
 			return func() tea.Msg { return statusMsg{sources.ErrNoYtDlp.Error(), true} }
 		}
 		t := core.Track{Kind: core.KindInstagram, Name: "Instagram-Video", URL: s}
-		return m.playIndex([]core.Track{t}, 0)
+		return m.openSingleTrack(t)
 	case strings.HasPrefix(s, "http://"), strings.HasPrefix(s, "https://"):
 		t := core.Track{Kind: core.KindRadio, Name: shortURLName(s), URL: s}
 		return m.playIndex([]core.Track{t}, 0)
@@ -629,6 +629,18 @@ func (m *Model) handleOpen(s string) tea.Cmd {
 }
 
 // playIndex startet den Eintrag idx aus list und macht list zur Warteschlange.
+// openSingleTrack spielt einen direkt per URL geöffneten Titel und legt ihn
+// zugleich als einzigen Eintrag im Reiter "SUCHE" ab, damit D/V/f sofort auf
+// ihn wirken, ohne dass man erst manuell zum Verlauf wechseln muss.
+func (m *Model) openSingleTrack(t core.Track) tea.Cmd {
+	m.results = []core.Track{t}
+	m.resultsTitle = t.Name
+	m.tab = TabResults
+	m.cursor[TabResults] = 0
+	m.offset[TabResults] = 0
+	return m.playIndex(m.results, 0)
+}
+
 func (m *Model) playIndex(list []core.Track, idx int) tea.Cmd {
 	if idx < 0 || idx >= len(list) {
 		return nil

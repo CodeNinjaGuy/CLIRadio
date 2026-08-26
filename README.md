@@ -86,6 +86,7 @@ cliradio -out audiotoolbox            # Ausgabe erzwingen
 | `d` | Favorit löschen bzw. Verlauf leeren |
 | `D` | markierten YouTube-Titel als MP3 herunterladen (nach `~/Music/CLIRadio`) |
 | `V` | markierten YouTube-Titel als Video herunterladen – öffnet eine Qualitätsauswahl (Beste, 1080p, 720p, 480p, 360p), Ergebnis landet in `~/Videos/CLIRadio` |
+| `R` | laufendes Audio (Radio, YouTube, Datei) als MP3 mitschneiden – erneut drücken zum Stoppen, landet in `~/Music/CLIRadio` |
 | `+` / `-` | Lautstärke (0 – 150 %) |
 | `m` | stumm schalten |
 | `v` | Visualizer-Modus wechseln |

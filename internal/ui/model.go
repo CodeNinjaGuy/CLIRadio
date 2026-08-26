@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math/rand"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -487,6 +488,25 @@ func (m *Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.qualityPicking = true
 		return m, nil
 
+	case "R":
+		if m.player.IsRecording() {
+			if path := m.player.StopRecording(); path != "" {
+				m.setStatus("Aufnahme gespeichert: "+path, false)
+			}
+			return m, nil
+		}
+		if m.player.State() == audio.StateStopped {
+			m.setStatus("Nichts spielt gerade – nichts zum Aufnehmen", true)
+			return m, nil
+		}
+		path := filepath.Join(config.DownloadDir(), recordingFileName(m.nowPlaying))
+		if err := m.player.StartRecording(path); err != nil {
+			m.setStatus("Aufnahme fehlgeschlagen: "+err.Error(), true)
+			return m, nil
+		}
+		m.setStatus("● Aufnahme gestartet: "+m.nowPlaying.Name, false)
+		return m, nil
+
 	case "s", "/":
 		m.startInput(inputRadio, "Radio suchen: ")
 	case "y":
@@ -686,6 +706,21 @@ func (m *Model) setStatus(text string, isErr bool) {
 		d = 8 * time.Second
 	}
 	m.statusUntil = time.Now().Add(d)
+}
+
+// recordingFileName baut einen dateisystemsicheren Namen für eine Aufnahme
+// aus Titel/Sendername und Zeitstempel.
+func recordingFileName(t core.Track) string {
+	name := strings.TrimSpace(t.Name)
+	if name == "" {
+		name = "Aufnahme"
+	}
+	r := strings.NewReplacer("/", "-", "\\", "-", ":", "-", "*", "", "?", "", "\"", "", "<", "", ">", "", "|", "-")
+	name = r.Replace(name)
+	if len(name) > 80 {
+		name = name[:80]
+	}
+	return "REC " + name + " " + time.Now().Format("2006-01-02 15-04-05") + ".mp3"
 }
 
 func shortURLName(s string) string {

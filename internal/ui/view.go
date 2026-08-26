@@ -106,6 +106,9 @@ func (m *Model) headerView(w int) string {
 	}
 
 	right := badge
+	if m.player.IsRecording() {
+		right += "  " + styErr.Render("● REC")
+	}
 	if m.hasNow {
 		el := m.player.Elapsed()
 		if m.nowPlaying.Live() {
@@ -402,6 +405,7 @@ func (m *Model) footerView(w int) string {
 
 	keys := []struct{ k, d string }{
 		{"↵", "play"}, {"space", "pause"}, {"s", "radio"}, {"y", "yt"},
+		{"D", "mp3"}, {"V", "video"}, {"R", "rec"},
 		{"o", "url"}, {"f", "★"}, {"v", "vis"}, {"±", "vol"}, {"?", "hilfe"}, {"q", "ende"},
 	}
 	var parts []string
@@ -435,6 +439,7 @@ func (m *Model) helpView() string {
 		{"d", "Favorit löschen / Verlauf leeren"},
 		{"D", "YouTube-Titel als MP3 herunterladen"},
 		{"V", "YouTube-Titel als Video herunterladen (Qualität wählen)"},
+		{"R", "laufendes Audio als MP3 mitschneiden (an/aus)"},
 		{"", ""},
 		{"+ / -", "Lautstärke"},
 		{"m", "stumm schalten"},

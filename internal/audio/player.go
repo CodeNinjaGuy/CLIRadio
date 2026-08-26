@@ -8,6 +8,7 @@ import (
 	"math"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"runtime"
 	"strings"
@@ -104,6 +105,11 @@ type Player struct {
 	out    *exec.Cmd
 	outIn  io.WriteCloser
 
+	recording atomic.Bool
+	recOut    *exec.Cmd
+	recIn     io.WriteCloser
+	recPath   string
+
 	stopOnce chan struct{}
 }
 
@@ -144,6 +150,75 @@ func (p *Player) SetSink(name string) {
 		p.sink, p.sinkBin, p.sinkArg = name, spec.bin, spec.args
 		p.mu.Unlock()
 	}
+}
+
+// IsRecording meldet, ob das laufende Audio gerade zusätzlich mitgeschnitten wird.
+func (p *Player) IsRecording() bool { return p.recording.Load() }
+
+// RecordingPath liefert den Zielpfad der laufenden Aufnahme (leer, wenn keine läuft).
+func (p *Player) RecordingPath() string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.recPath
+}
+
+// StartRecording schneidet das gerade abgespielte Audio zusätzlich als MP3
+// mit. Läuft unabhängig vom Decoder/Ausgabe-Prozess weiter, auch über
+// Livestream-Reconnects hinweg.
+func (p *Player) StartRecording(path string) error {
+	if p.State() == StateStopped {
+		return errors.New("es läuft gerade nichts, das aufgenommen werden könnte")
+	}
+	if p.recording.Load() {
+		return errors.New("es läuft bereits eine Aufnahme")
+	}
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+
+	cmd := exec.Command("ffmpeg",
+		"-hide_banner", "-nostdin", "-loglevel", "error",
+		"-f", "s16le", "-ar", fmt.Sprint(SampleRate), "-ac", "2", "-i", "pipe:0",
+		"-codec:a", "libmp3lame", "-qscale:a", "2",
+		"-y", path,
+	)
+	in, err := cmd.StdinPipe()
+	if err != nil {
+		return err
+	}
+	cmd.Stderr = io.Discard
+	if err := cmd.Start(); err != nil {
+		_ = in.Close()
+		return fmt.Errorf("Aufnahme-Encoder konnte nicht gestartet werden: %w", err)
+	}
+
+	p.mu.Lock()
+	p.recOut, p.recIn, p.recPath = cmd, in, path
+	p.mu.Unlock()
+	p.recording.Store(true)
+	return nil
+}
+
+// StopRecording beendet eine laufende Aufnahme und gibt deren Dateipfad
+// zurück (leer, wenn keine Aufnahme lief).
+func (p *Player) StopRecording() string {
+	if !p.recording.Load() {
+		return ""
+	}
+	p.recording.Store(false)
+
+	p.mu.Lock()
+	cmd, in, path := p.recOut, p.recIn, p.recPath
+	p.recOut, p.recIn, p.recPath = nil, nil, ""
+	p.mu.Unlock()
+
+	if in != nil {
+		_ = in.Close()
+	}
+	if cmd != nil {
+		_ = cmd.Wait()
+	}
+	return path
 }
 
 // Volume liefert die Lautstärke (0..1.5).
@@ -218,6 +293,9 @@ func (p *Player) TogglePause() bool {
 // Stop beendet die Wiedergabe.
 func (p *Player) Stop() {
 	p.gen.Add(1)
+	if path := p.StopRecording(); path != "" {
+		p.emit(Event{Type: EventInfo, Text: "Aufnahme gespeichert: " + path})
+	}
 	p.killProcs()
 	p.paused.Store(false)
 	p.analyzer.Reset()
@@ -234,6 +312,9 @@ func (p *Player) Play(src Source) {
 	p.gen.Add(1)
 	gen := p.gen.Load()
 
+	if path := p.StopRecording(); path != "" {
+		p.emit(Event{Type: EventInfo, Text: "Aufnahme gespeichert: " + path})
+	}
 	p.killProcs()
 	p.paused.Store(false)
 	p.analyzer.Reset()
@@ -425,6 +506,15 @@ func (p *Player) pump(gen int64, r io.Reader, w io.Writer) error {
 			}
 			p.analyzer.Push(pcm[:cnt])
 
+			if p.recording.Load() {
+				p.mu.Lock()
+				recIn := p.recIn
+				p.mu.Unlock()
+				if recIn != nil {
+					_, _ = recIn.Write(buf[:n])
+				}
+			}
+
 			gain := p.Volume()
 			if p.muted.Load() {
 				gain = 0
@@ -541,6 +631,7 @@ func (p *Player) killProcs() {
 // Close räumt alle Prozesse ab.
 func (p *Player) Close() {
 	p.gen.Add(1)
+	p.StopRecording()
 	p.killProcs()
 }
 
